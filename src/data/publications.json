@@ -33,13 +33,14 @@
       "summary": "An n-qubit ansatz whose Hilbert-space pullback metric is diagonal in closed form, so natural-gradient optimisation and variational time evolution need no costly metric measurements. Implemented in the QuantumSymmetry package."
     },
     {
-      "title": "Comment on 'On computing quantum waves exactly from classical action'",
+      "title": "A Comment on: ‘On computing quantum waves exactly from classical action’ (2026) by Lohmiller and Slotine",
       "authors": ["Dario Picozzi"],
-      "venue": "Under consideration at Proceedings of the Royal Society A",
+      "venue": "Proceedings of the Royal Society A 482, 20260420",
       "year": 2026,
-      "status": "submitted",
-      "links": {},
-      "summary": "A Comment showing that the exact classical-action construction of Lohmiller and Slotine omits the amplitude-curvature (quantum-potential) term of the Madelung-Bohm decomposition, so it reduces to the WKB/Van Vleck approximation, exact only in special cases (plane waves, the Coulomb problem) but not in general."
+      "status": "journal",
+      "doi": "10.1098/rspa.2026.0420",
+      "links": { "Journal": "https://doi.org/10.1098/rspa.2026.0420" },
+      "summary": "Disproves the claimed general equivalence between classical-action evolution and exact quantum dynamics by identifying an omitted quantum-potential term and constructing a smooth, single-branch counterexample. It also rules out the authors’ proposed oscillator transformation for their stated quartic potential."
     },
     {
       "title": "Symmetry-adapted qubit encoding with complete active space and Bravyi–Kitaev mapping for quantum chemistry on a quantum computer",
