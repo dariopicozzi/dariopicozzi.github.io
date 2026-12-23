@@ -8,7 +8,9 @@ import Base from '../layouts/Base.astro';
  * The handler itself lives on the server (see /server/contact.php in the repo,
  * which is gitignored) — only this public endpoint URL ships to the site.
  */
-const ENDPOINT = 'https://form.dariopicozzi.com/contact.php';
+const ENDPOINT = import.meta.env.PUBLIC_CONTACT_ENDPOINT || 'https://form.dariopicozzi.com/contact.php';
+const challenge = new URL(ENDPOINT);
+challenge.searchParams.set('challenge', '1');
 ---
 
 <Base
@@ -24,6 +26,10 @@ const ENDPOINT = 'https://form.dariopicozzi.com/contact.php';
         on <a href="https://github.com/dariopicozzi">GitHub</a> and <a href="https://www.linkedin.com/in/dariopicozzi/">LinkedIn</a>.
       </p>
     </header>
+
+    <noscript>
+      <p class="lede">The contact form needs JavaScript for spam protection. You can also reach me through the links above.</p>
+    </noscript>
 
     <form id="contact-form" action={ENDPOINT} method="POST">
       <label>
@@ -46,7 +52,8 @@ const ENDPOINT = 'https://form.dariopicozzi.com/contact.php';
           <input type="text" name="hp_ref" tabindex="-1" autocomplete="off" />
         </label>
       </div>
-      <button type="submit">Send message</button>
+      <altcha-widget auto="off" display="invisible" challenge={challenge.href}></altcha-widget>
+      <button type="submit" disabled>Send message</button>
       <p id="form-status" role="status" aria-live="polite"></p>
     </form>
 
@@ -128,23 +135,46 @@ const ENDPOINT = 'https://form.dariopicozzi.com/contact.php';
 </style>
 
 <script>
-  const form = document.getElementById('contact-form') as HTMLFormElement | null;
+  import 'altcha';
+
+  const form = document.querySelector<HTMLFormElement>('#contact-form');
   if (form) {
     const status = document.getElementById('form-status')!;
     const sent = document.getElementById('contact-sent')!;
-    const button = form.querySelector('button')!;
-    const label = button.textContent;
+    const widget = form.querySelector('altcha-widget')!;
+    const button = form.querySelector('button[type="submit"]')!;
+    const label = button.textContent!;
+    const enableSubmit = () => { button.disabled = false; };
+    if (typeof widget.verify === 'function') enableSubmit();
+    else widget.addEventListener('load', enableSubmit, { once: true });
+
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
-      status.className = '';
-      status.textContent = '';
+      if (button.disabled) return;
       button.disabled = true;
-      button.textContent = 'Sending…';
+      status.className = '';
+      status.textContent = 'Checking for spam…';
+
+      // Capture the submitted values before the asynchronous verification starts.
+      const body = new URLSearchParams();
+      for (const [name, value] of new FormData(form)) {
+        if (typeof value === 'string') body.append(name, value);
+      }
+
+      let sending = false;
       try {
+        const verification = await widget.verify();
+        if (!verification?.payload || widget.getState() !== 'verified') {
+          throw new Error('Verification did not complete');
+        }
+        body.set('altcha', verification.payload);
+        status.textContent = '';
+        button.textContent = 'Sending…';
+        sending = true;
         const res = await fetch(form.action, {
           method: 'POST',
           headers: { Accept: 'application/json' },
-          body: new URLSearchParams(new FormData(form) as any),
+          body,
         });
         const data = await res.json().catch(() => ({}));
         if (res.ok && data.ok) {
@@ -160,8 +190,11 @@ const ENDPOINT = 'https://form.dariopicozzi.com/contact.php';
         }
       } catch {
         status.classList.add('is-error');
-        status.textContent = 'Could not reach the server. Please try again shortly.';
+        status.textContent = sending
+          ? 'Could not reach the server. Please try again shortly.'
+          : 'The spam check could not finish. Please try again, or use one of the contact links above.';
       } finally {
+        if (!form.hidden) widget.reset();
         button.disabled = false;
         button.textContent = label;
       }
